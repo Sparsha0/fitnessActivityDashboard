@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head') %>
+<body>
+  <div class="landing">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+
+    <div class="landing-card">
+      <div class="landing-logo">🟠</div>
+      <h1>FitActivityDash</h1>
+      <p class="landing-sub">Connect your Strava account to see your activities laid out as a calendar, with stats, streaks, and quick edits that sync straight back to Strava.</p>
+
+      <% if (authError) { %>
+        <div class="alert alert-error">
+          <% if (authError === 'denied') { %>
+            You declined the Strava connection request. No data was accessed — connect again whenever you're ready.
+          <% } else if (authError === 'invalid_state') { %>
+            That connection request looked invalid or expired. Please try connecting again.
+          <% } else if (authError === 'token_exchange_failed') { %>
+            We couldn't complete the connection with Strava. Please try again in a moment.
+          <% } else { %>
+            Something went wrong connecting to Strava. Please try again.
+          <% } %>
+        </div>
+      <% } %>
+
+      <a href="/auth/strava" class="btn-connect">
+        <span class="strava-icon">▲</span> Connect to Strava
+      </a>
+
+      <p class="landing-footnote">We only request read access to your activities and write access to update the ones you edit here. You can disconnect anytime.</p>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

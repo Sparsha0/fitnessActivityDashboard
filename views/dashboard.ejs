@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head') %>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="logo">🟠 FitActivityDash</span>
+      <% if (athlete) { %>
+        <span class="athlete-name"><%= athlete.firstname %> <%= athlete.lastname || '' %></span>
+      <% } %>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-sync" id="syncBtn">
+        <span class="sync-icon">⟳</span> <span class="sync-label">Sync now</span>
+      </button>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+      <form action="/auth/logout" method="POST">
+        <button class="btn-logout" type="submit">Disconnect</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %> <button id="retryBtn" class="btn-retry">Retry</button></div>
+    <% } %>
+
+    <section class="summary-row">
+      <div class="stat-card">
+        <div class="stat-value"><%= summary.count %></div>
+        <div class="stat-label">Activities</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value"><%= summary.totalDistanceKm %> km</div>
+        <div class="stat-label">Total distance</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value"><%= summary.totalTime %></div>
+        <div class="stat-label">Moving time</div>
+      </div>
+      <div class="stat-card streak-card">
+        <div class="stat-value">🔥 <%= streak %></div>
+        <div class="stat-label">Day streak</div>
+      </div>
+    </section>
+
+    <% if (badges.length > 0) { %>
+      <section class="badges-row">
+        <% badges.forEach(function(b) { %>
+          <span class="badge"><%= b.icon %> <%= b.label %></span>
+        <% }) %>
+      </section>
+    <% } %>
+
+    <section class="calendar-section">
+      <div class="calendar-nav">
+        <a class="nav-btn" href="/dashboard?year=<%= month === 0 ? year - 1 : year %>&month=<%= month === 0 ? 11 : month - 1 %>">‹</a>
+        <h2><%= monthName %> <%= year %></h2>
+        <a class="nav-btn" href="/dashboard?year=<%= month === 11 ? year + 1 : year %>&month=<%= month === 11 ? 0 : month + 1 %>">›</a>
+      </div>
+
+      <% if (!hasActivities) { %>
+        <div class="empty-state">
+          <div class="empty-icon">🏃‍♂️</div>
+          <h3>No activities yet</h3>
+          <p>Complete an activity in the Strava app, then hit <strong>Sync now</strong> above — it'll show up here automatically.</p>
+        </div>
+      <% } else { %>
+        <div class="calendar-grid">
+          <div class="calendar-weekday">Sun</div>
+          <div class="calendar-weekday">Mon</div>
+          <div class="calendar-weekday">Tue</div>
+          <div class="calendar-weekday">Wed</div>
+          <div class="calendar-weekday">Thu</div>
+          <div class="calendar-weekday">Fri</div>
+          <div class="calendar-weekday">Sat</div>
+
+          <% weeks.forEach(function(week) { %>
+            <% week.forEach(function(cell) { %>
+              <% if (!cell) { %>
+                <div class="calendar-cell empty"></div>
+              <% } else { %>
+                <div class="calendar-cell <%= cell.activities.length ? 'has-activity' : '' %>">
+                  <div class="cell-day"><%= cell.day %></div>
+                  <% cell.activities.forEach(function(a) { %>
+                    <button
+                      class="activity-chip"
+                      data-id="<%= a.id %>"
+                      data-name="<%= a.name %>"
+                      data-type="<%= a.type %>"
+                      data-description="<%= a.description || '' %>"
+                      data-visibility="<%= a.visibility || 'everyone' %>"
+                    >
+                      <%= a.type === 'Run' ? '🏃' : a.type === 'Ride' ? '🚴' : a.type === 'Swim' ? '🏊' : '⚡' %>
+                      <%= a.name.length > 16 ? a.name.slice(0, 16) + '…' : a.name %>
+                    </button>
+                  <% }) %>
+                </div>
+              <% } %>
+            <% }) %>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+  </main>
+
+  <!-- Edit modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h3>Edit activity</h3>
+      <form id="editForm">
+        <input type="hidden" id="editId" />
+        <label>Name</label>
+        <input type="text" id="editName" required />
+
+        <label>Type</label>
+        <select id="editType">
+          <option value="Run">Run</option>
+          <option value="Ride">Ride</option>
+          <option value="Swim">Swim</option>
+          <option value="Walk">Walk</option>
+          <option value="Hike">Hike</option>
+          <option value="Workout">Workout</option>
+        </select>
+
+        <label>Description</label>
+        <textarea id="editDescription" rows="3"></textarea>
+
+        <label>Visibility</label>
+        <select id="editVisibility">
+          <option value="everyone">Everyone</option>
+          <option value="followers_only">Followers only</option>
+          <option value="only_me">Only me</option>
+        </select>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelEdit" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary" id="saveEdit">Save to Strava</button>
+        </div>
+        <div class="modal-status" id="modalStatus"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
